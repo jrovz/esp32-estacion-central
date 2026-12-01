@@ -1,0 +1,14 @@
+# ESP-IDF (sdkconfig se regenera desde sdkconfig.defaults; dependencies.lock sí se versiona)
+firmware/build/
+firmware/managed_components/
+firmware/sdkconfig
+firmware/sdkconfig.old
+firmware/test/host/test_devices
+
+# Configuración local de Claude Code / MCP (rutas absolutas)
+.mcp.json
+.claude/settings.local.json
+
+# Editores
+.vscode/
+.idea/
