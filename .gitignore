@@ -12,3 +12,12 @@ firmware/test/host/test_devices
 # Editores
 .vscode/
 .idea/
+firmware/test/host/test_central_proto
+firmware/test/host/cJSON.o
+
+# Tokens de los interruptores simulados (tools/sim_switch.py)
+tools/sim_switches.json
+
+# Python
+__pycache__/
+*.pyc

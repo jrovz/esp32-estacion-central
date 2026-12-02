@@ -1,10 +1,11 @@
 /*
- * Estación central de la casa: panel táctil que descubre y controla los
- * interruptores PLC_ESP32 V2 de la red local. Ver docs/especificacion_tecnica.md.
+ * Estación central de la casa: panel táctil y broker MQTT al que se conectan los
+ * interruptores PLC_ESP32 V2. Ver docs/arquitectura.md y docs/protocolo.md.
  */
 #include "app_state.h"
 #include "esp_log.h"
 #include "esp_ota_ops.h"
+#include "central.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
@@ -72,7 +73,7 @@ void app_main(void)
 
     s_devices_mutex = xSemaphoreCreateMutex();
     configASSERT(s_devices_mutex);
-    devices_init(&s_devices, CONFIG_APP_DEVICE_OFFLINE_S * 1000);
+    devices_init(&s_devices, CONFIG_APP_DEVICE_OFFLINE_S * 1000, CONFIG_APP_PENDING_TTL_S * 1000);
 
     ESP_ERROR_CHECK(ui_start());
     confirm_ota_image();
@@ -81,5 +82,7 @@ void app_main(void)
     if (err != ESP_OK) {
         ESP_LOGE(TAG, "red: %s", esp_err_to_name(err));
         app_set_net_status(NET_STATUS_DOWN);
+        return; /* sin pila de red no hay broker */
     }
+    central_start();
 }

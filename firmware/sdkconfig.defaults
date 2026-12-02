@@ -29,6 +29,20 @@ CONFIG_LV_FONT_MONTSERRAT_20=y
 CONFIG_LV_FONT_MONTSERRAT_28=y
 CONFIG_LV_DEFAULT_FONT_MONTSERRAT_16=y
 
+# Fuente TrueType (TinyTTF): las fuentes integradas de LVGL son solo ASCII y los nombres
+# llevan tildes y eñes
+CONFIG_LV_USE_TINY_TTF=y
+CONFIG_LV_USE_MSGBOX=y
+CONFIG_LV_USE_KEYBOARD=y
+CONFIG_LV_USE_TEXTAREA=y
+
+# Broker MQTT embebido (espressif/mosquitto): necesita newlib (IDF 6 usa picolibc por defecto)
+CONFIG_LIBC_NEWLIB=y
+# Un socket por interruptor (hasta 32) + escucha + cliente interno + mDNS + margen
+CONFIG_LWIP_MAX_SOCKETS=44
+# mDNS sin la consola de depuración
+CONFIG_MDNS_ENABLE_CONSOLE_CLI=n
+
 # WiFi a través del ESP32-C6 (esp_hosted por SDIO)
 CONFIG_ESP_HOSTED_P4_DEV_BOARD_FUNC_BOARD=y
 CONFIG_ESP_WIFI_REMOTE_LIBRARY_HOSTED=y

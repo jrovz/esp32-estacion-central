@@ -58,21 +58,32 @@ ESP-IDF v6.1 (activar con `source ~/.espressif/tools/activate_idf_v6.1.1.sh`).
 
 | Módulo | Función |
 |---|---|
-| `main/app_main.c` | Arranque: NVS, registro de dispositivos con mutex, interfaz, confirmación de OTA, red |
-| `main/devices.c/.h` | Registro de dispositivos en **C puro**, con tests en el PC (`test/host`) |
-| `main/net.c/.h` | WiFi a través del C6. El descubrimiento mDNS de `_plcswitch._tcp` del esqueleto es **provisional**: lo sustituye el broker MQTT, al que se conectan los interruptores |
-| `main/ui.c/.h` | Panel LVGL 9: barra superior con el estado de la red y tarjetas por dispositivo |
+| `main/app_main.c` | Arranque: NVS, registro de dispositivos con mutex, interfaz, confirmación de OTA, red y núcleo central |
+| `main/devices.c/.h` | Registro de dispositivos en **C puro** (alta, pendientes, estado en vivo, órdenes, caducidades), con tests en el PC |
+| `main/central_proto.c/.h` | Protocolo `plc/v1` del lado de la central en **C puro**: temas, quién puede publicar dónde, lectura y construcción de mensajes. Con tests en el PC |
+| `main/dev_store.c/.h` | Dispositivos dados de alta en NVS: id, nombre, habitación y **SHA-256 del token** (nunca el token) |
+| `main/broker.c/.h` | Mosquitto embebido (`espressif/mosquitto` **2.0.20~9**, fijado exacto) en su tarea, con la política de conexión |
+| `main/central.c/.h` | Tarea central: bandeja de entrada con remitente verificado, cliente MQTT interno, órdenes con `ack`, alta y revocación |
+| `main/net.c/.h` | Pila de red, WiFi a través del C6 y anuncio mDNS `_mqtt._tcp` con `role=plc-central` |
+| `main/ui.c/.h` | Panel LVGL 9: tarjetas actualizadas en su sitio, menú por pulsación larga y diálogo de alta con teclado (á é í ó ú ñ) |
 | `partitions.csv` | 16 MB: NVS, dos ranuras OTA de 6 MB con rollback y 3 MB de `storage` |
 
-Concurrencia: el registro solo se toca con `app_devices_lock()`. La interfaz copia una instantánea
-dentro de su temporizador LVGL y dibuja sin retener el mutex; solo redibuja si cambia `revision`.
+Concurrencia:
+- El registro solo se toca con `app_devices_lock()`.
+- **Nunca se publica ni se escribe en NVS con el registro bloqueado.** El callback de conexión del broker también lo bloquea, y retenerlo mientras se espera al cliente MQTT podría dejar al broker, al cliente y a la tarea central esperándose en círculo.
+- Los callbacks del broker solo copian el mensaje a la bandeja (cola en PSRAM) y deciden la autenticación.
+- La UI copia una instantánea en su temporizador LVGL y solo redibuja si cambia `revision`. Pide las acciones con `central_*()` y nunca publica.
+
+Configuración necesaria para el broker (`sdkconfig.defaults`):
+- `CONFIG_LIBC_NEWLIB=y`, porque ESP-IDF 6 usa picolibc por defecto y el port de Mosquitto requiere newlib.
+- `CONFIG_LWIP_MAX_SOCKETS=44`: un socket por interruptor, más la escucha, el cliente interno y mDNS.
+
+Simulador: `tools/sim_switch.py` (ver README).
 
 ### Pendiente
 
 Ver las issues del repo y el Project "Casa inteligente". En resumen:
-- broker MQTT y registro persistente de dispositivos;
 - panel web;
-- alta de interruptores;
 - OTA masiva;
 - habitaciones, grupos, escenas y horarios;
 - salud;
