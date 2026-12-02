@@ -16,12 +16,15 @@ solo lugar, empezando por los interruptores PLC_ESP32 V2
           │      │ MIPI-DSI                                   │
           │  Pantalla 7" 1024x600 táctil (GT911)             │
           └──────────────────────┬───────────────────────────┘
-                                 │ WiFi (LAN)
-            mDNS _plcswitch._tcp │ HTTP + WebSocket (docs/protocolo.md)
+                                 │ broker MQTT (docs/protocolo.md)
+                                 │ WiFi del router (fase 1) · ESP-Mesh-Lite (fase 2)
         ┌────────────┬───────────┴┬────────────┐
    Interruptor   Interruptor  Interruptor   (otros nodos)
      Sala          Cocina       Patio
+   (cada uno abre su conexión con la central y tiene su propia página local)
 ```
+
+La arquitectura completa, con las capas, las funciones, la seguridad y los límites del broker, está en [arquitectura.md](arquitectura.md).
 
 - El **P4** no tiene radio. La conectividad la pone el **C6** de la propia placa mediante
   [`esp_hosted`](https://components.espressif.com/components/espressif/esp_hosted) y
@@ -57,7 +60,7 @@ ESP-IDF v6.1 (activar con `source ~/.espressif/tools/activate_idf_v6.1.1.sh`).
 |---|---|
 | `main/app_main.c` | Arranque: NVS, registro de dispositivos con mutex, interfaz, confirmación de OTA, red |
 | `main/devices.c/.h` | Registro de dispositivos en **C puro**, con tests en el PC (`test/host`) |
-| `main/net.c/.h` | WiFi a través del C6 y descubrimiento mDNS periódico de `_plcswitch._tcp` |
+| `main/net.c/.h` | WiFi a través del C6. El descubrimiento mDNS de `_plcswitch._tcp` del esqueleto es **provisional**: lo sustituye el broker MQTT, al que se conectan los interruptores |
 | `main/ui.c/.h` | Panel LVGL 9: barra superior con el estado de la red y tarjetas por dispositivo |
 | `partitions.csv` | 16 MB: NVS, dos ranuras OTA de 6 MB con rollback y 3 MB de `storage` |
 
@@ -66,8 +69,13 @@ dentro de su temporizador LVGL y dibuja sin retener el mutex; solo redibuja si c
 
 ### Pendiente
 
-- Cliente HTTP/WebSocket por dispositivo: leer el estado y habilitar el mando de cada tarjeta.
-- Configuración del WiFi desde la pantalla, con las credenciales en NVS en lugar de Kconfig.
-- Emparejamiento y token (`docs/protocolo.md` §4).
-- OTA de la central, y OTA de los interruptores orquestada desde la central.
-- Escenas, horarios y agrupación por habitaciones.
+Ver las issues del repo y el Project "Casa inteligente". En resumen:
+- broker MQTT y registro persistente de dispositivos;
+- panel web;
+- alta de interruptores;
+- OTA masiva;
+- habitaciones, grupos, escenas y horarios;
+- salud;
+- copias de seguridad;
+- configuración del WiFi desde la pantalla;
+- prueba de carga del broker.
