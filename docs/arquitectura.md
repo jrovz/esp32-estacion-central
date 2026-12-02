@@ -63,11 +63,17 @@ Opciones descartadas por ahora:
 
 #### Límites conocidos del broker embebido
 
-Están verificados en la documentación del port (v2.0.28):
+Verificados en el código del port **`espressif/mosquitto` 2.0.20~9** (julio de 2026).
+
+> **Ojo con la versión.** En el registro, la "2.0.28" es la versión **más antigua** (2024) y no tiene
+> autenticación; las nuevas se numeran `2.0.20~N`. Un rango como `^2.0` elegiría la 2.0.28, así que
+> la dependencia se fija exacta: `espressif/mosquitto: "2.0.20~9"`.
 
 | Límite | Consecuencia | Plan |
 |---|---|---|
 | Autentica cada conexión (`handle_connect_cb` recibe usuario y contraseña), pero **no tiene ACL por tema** | Un interruptor autenticado podría publicar órdenes para otro | Riesgo aceptado en v1, porque solo se aceptan dispositivos dados de alta. Ver §6 |
+| El callback de mensajes (`handle_message_cb`) **solo observa**: no puede descartar un mensaje | La central no puede impedir una publicación indebida, solo detectarla | Detección y revocación del token (§6) |
+| **No avisa cuando un cliente se desconecta** | La central no se entera de una caída por el broker | El cliente interno de la central se suscribe a `dev/+/status` para recibir la última voluntad; respaldo: 3 periodos de `health` sin señales |
 | Espressif lo ha probado a largo plazo **con 5 clientes** | No hay garantía publicada para decenas de clientes | Issue de **prueba de carga** con clientes simulados desde el PC antes de instalaciones grandes |
 | Usa unos ~4 KB de heap por cliente | Con 32 MB de PSRAM, la memoria no es el límite | — |
 
@@ -123,7 +129,9 @@ Cómo llegar a la página local:
 
 | Elemento | Medida |
 |---|---|
-| Acceso al broker | Usuario = id del interruptor; contraseña = token de 128 bits emitido en el alta. La central rechaza en `handle_connect_cb` cualquier id desconocido o con token incorrecto. |
+| Acceso al broker | Usuario = id del interruptor; contraseña = token de 128 bits emitido en el alta. La central guarda **solo el SHA-256 del token** y rechaza en `handle_connect_cb` cualquier id desconocido o con token incorrecto (comparación en tiempo constante). |
+| Suplantación de client id | MQTT expulsa la sesión anterior cuando llega otra con el mismo client id. La central rechaza el usuario `adopt` con el id de un dispositivo dado de alta que esté **en línea**, para que nadie pueda expulsarlo. |
+| Datos de los dispositivos | La central solo acepta un mensaje sobre `dev/X/...` si lo publicó el cliente X: lee el remitente real que da `handle_message_cb`. |
 | Interruptores sin alta | Se conectan con un usuario de **adopción** que solo sirve para anunciarse. La central ignora cualquier otra cosa que publique ese usuario. |
 | Confirmación del alta | Tras aprobar en el panel, el instalador pulsa el botón de la tapa del interruptor en menos de 60 s. Eso impide que un equipo ajeno de la red se dé de alta solo. |
 | Página local | Contraseña de administración propia, guardada en NVS como hash. Se puede restablecer desde la red de configuración (presencia física). |

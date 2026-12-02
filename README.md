@@ -15,14 +15,14 @@ central esté apagada. Funciona sin nube ni servidor intermedio.
 
 ## Estado
 
-🚧 **Esqueleto inicial.** Compila para el `esp32p4` y aún no se ha probado en hardware.
+🚧 **En desarrollo.** Compila para el `esp32p4` y aún no se ha probado en hardware.
 
-- [x] Pantalla y panel LVGL con una tarjeta por dispositivo
+- [x] Pantalla y panel LVGL con una tarjeta por dispositivo, con tildes y eñes (fuente TrueType)
 - [x] WiFi a través del ESP32-C6 (`esp_hosted`)
-- [x] Descubrimiento mDNS de interruptores (provisional: lo sustituye el broker MQTT)
 - [x] Tabla de particiones OTA con rollback
-- [ ] Broker MQTT y registro persistente de dispositivos
-- [ ] Alta de interruptores con confirmación física
+- [x] Broker MQTT embebido con autenticación por token (solo se guarda su hash) y registro persistente
+- [x] Alta de interruptores con confirmación física, menú por dispositivo (identificar, reiniciar, dar de baja)
+- [x] Datos aceptados solo si los publica el propio dispositivo; publicaciones indebidas: token revocado
 - [ ] Panel web (móvil y PC)
 - [ ] Habitaciones, grupos, escenas y horarios
 - [ ] OTA masiva, salud y copias de seguridad
@@ -41,11 +41,21 @@ idf.py build flash monitor
 > Si tu placa tiene un ESP32-P4 anterior a la revisión 3, lee la nota de
 > [docs/especificacion_tecnica.md](docs/especificacion_tecnica.md#3-hardware-fase-1-placa-de-desarrollo).
 
-Tests de la lógica en el PC, sin placa:
+Tests de la lógica en el PC, sin placa (la primera vez, `idf.py reconfigure` descarga cJSON):
 
 ```bash
 make -C firmware/test/host
 ```
+
+**Probar la central sin interruptores:** `tools/sim_switch.py` simula uno o varios interruptores
+que siguen el protocolo completo (alta, órdenes, última voluntad y salud):
+
+```bash
+pip install "paho-mqtt>=2"
+python3 tools/sim_switch.py --host estacion-central.local -n 3 --toggle-every 20
+```
+
+Aparecen en el panel como *nuevos*: al darlos de alta, el simulador "toca la tapa" solo a los 2 s.
 
 ## Documentación
 

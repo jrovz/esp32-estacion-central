@@ -10,16 +10,19 @@ menu "Estación central"
         string "Contraseña de la red WiFi"
         default ""
 
-    config APP_DISCOVERY_PERIOD_S
-        int "Periodo de descubrimiento mDNS (s)"
-        range 5 300
-        default 15
-
     config APP_DEVICE_OFFLINE_S
-        int "Tiempo sin respuesta para marcar un dispositivo fuera de línea (s)"
-        range 10 600
-        default 45
+        int "Silencio para marcar un dispositivo fuera de línea (s)"
+        range 30 1800
+        default 180
         help
-            Debe ser mayor que el periodo de descubrimiento, o los dispositivos parpadearán entre en línea y fuera de línea.
+            Respaldo de la última voluntad de MQTT. Con el mensaje de salud cada 60 s,
+            180 s son tres periodos sin señales.
+
+    config APP_PENDING_TTL_S
+        int "Tiempo que se muestra un interruptor pendiente que dejó de anunciarse (s)"
+        range 60 3600
+        default 120
+        help
+            Los interruptores sin alta se anuncian cada 30 s.
 
 endmenu
